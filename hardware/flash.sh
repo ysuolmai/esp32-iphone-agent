@@ -13,6 +13,7 @@
 #                 only for builds that take OTA updates (the default, --usb-only, --stopwatch); harness/fw.sh --crash-test
 # Targets. The default is the standard 8 MB board with USB and BLE HID in one image, chosen in the app
 # (Settings > Board > Input) or with `hidmode usb|ble` (docs/hid-mode-switch.md); it takes OTA updates in both modes.
+#   --n16r8      generic ESP32-S3 with 16 MB flash and 8 MB OPI PSRAM (USB and BLE HID)
 #   --usb-only    the standard board with USB HID only (the default before 2026-11): a fallback
 #   --note4       build BLE HID for the Note 4 (build only)
 #   --stopwatch   build BLE HID for the M5Stack StopWatch, with its screen and buttons (build only, experimental).
@@ -31,7 +32,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 FQBN="esp32:esp32:esp32s3:USBMode=default,CDCOnBoot=cdc,FlashSize=8M,PSRAM=opi,PartitionScheme=default_8MB"
 ports() { for p in /dev/cu.usbmodem* /dev/ttyACM*; do [[ -e $p ]] && echo "$p"; done; return 0; }
-PORT="" DEFS="" NAMED=0 BUILD_ONLY=0 OUTPUT=build NOTE4=0 STOPWATCH=0 BLE_HID=0 DUAL=0 USB_ONLY=0 ABS=0 CRASH=0 NAME_NEXT=0
+PORT="" DEFS="" NAMED=0 BUILD_ONLY=0 OUTPUT=build N16R8=0 NOTE4=0 STOPWATCH=0 BLE_HID=0 DUAL=0 USB_ONLY=0 ABS=0 CRASH=0 NAME_NEXT=0
 DEPRECATED=""
 for a in "$@"; do
   if (( NAME_NEXT )); then
@@ -39,6 +40,7 @@ for a in "$@"; do
     DEFS+=" -DBOARD_NAME=$a"; NAME_NEXT=0 NAMED=1; continue
   fi
   case $a in
+    --n16r8) N16R8=1 ;;
     --note4) NOTE4=1; BLE_HID=1 ;;
     --stopwatch) STOPWATCH=1; BLE_HID=1 ;;
     --ble-hid) BLE_HID=1; DEPRECATED+=" --ble-hid" ;;
@@ -58,6 +60,10 @@ for a in "$@"; do
     *) PORT=$a ;;
   esac
 done
+if (( N16R8 && (NOTE4 || STOPWATCH || USB_ONLY || BLE_HID) )); then
+  echo "--n16r8 is a separate USB and BLE HID build." >&2
+  exit 1
+fi
 if (( NOTE4 && STOPWATCH )); then
   echo "--note4 and --stopwatch are different boards; pick one." >&2
   exit 1
@@ -74,6 +80,10 @@ fi
 # The crash-test image aborts at every boot: it only makes sense pushed over Wi-Fi to a board that rolls back
 # (OTA). Flashed over the wire nothing rolls back, so it boot-loops until flashed again (hold BOOT if the
 # 1200-baud reset misses its 3 s window). --ble-hid and --note4 run no OTA server.
+if (( CRASH && N16R8 )); then
+  echo "--crash-test requires OTA, which is disabled for --n16r8." >&2
+  exit 1
+fi
 if (( CRASH )); then
   if (( BLE_HID && !STOPWATCH )); then
     echo "--crash-test checks the rollback after an OTA update; --ble-hid and --note4 take no OTA updates." >&2
@@ -96,7 +106,10 @@ for d in $DEPRECATED; do
     --abs) echo "warning: --abs is deprecated and builds a --usb-only image; the default image has the absolute mouse as a setting (Settings > Board > Pointer, or ptrmode abs)." >&2 ;;
   esac
 done
-if (( NOTE4 )); then
+if (( N16R8 )); then
+  FQBN="esp32:esp32:esp32s3:USBMode=default,CDCOnBoot=cdc,FlashSize=16M,PSRAM=opi,PartitionScheme=app3M_fat9M_16MB"
+  DEFS+=" -DBOARD_N16R8=1"; OUTPUT=build/n16r8
+elif (( NOTE4 )); then
   FQBN="esp32:esp32:esp32s3:USBMode=default,CDCOnBoot=cdc,FlashSize=16M,PSRAM=opi,PartitionScheme=app3M_fat9M_16MB"
   DEFS+=" -DZECTRIX_NOTE4=1"; OUTPUT=build/note4
 elif (( STOPWATCH )); then

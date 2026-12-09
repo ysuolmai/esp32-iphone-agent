@@ -1,0 +1,46 @@
+name: ESP32-S3 N16R8 firmware
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  firmware:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: arduino/setup-arduino-cli@v2
+        with:
+          version: '1.5.1'
+      - name: Install ESP32 platform and NimBLE
+        run: |
+          index=https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core update-index --additional-urls "$index"
+          arduino-cli core install esp32:esp32@3.3.12 --additional-urls "$index"
+          arduino-cli lib install 'NimBLE-Arduino@2.5.1'
+      - name: Check build target
+        run: python3 hardware/tests/test_build_targets.py
+      - name: Compile and package
+        run: |
+          bash hardware/flash.sh --n16r8 --build-only
+          mkdir -p firmware
+          cp hardware/build/n16r8/hid_bridge.ino.merged.bin firmware/esp32-iphone-agent-n16r8.bin
+          test "$(wc -c < firmware/esp32-iphone-agent-n16r8.bin)" -eq 16777216
+          cp LICENSE NOTICE firmware/
+          cp hardware/hid_bridge/src/airplay/LICENSE-GPL.md firmware/
+          cp hardware/hid_bridge/src/airplay/playfair/LICENSE.md firmware/GPL-3.0.md
+          git archive --format=tar.gz -o firmware/firmware-source.tar.gz HEAD hardware LICENSE NOTICE .github/workflows/firmware-n16r8.yml
+          (
+            cd firmware
+            sha256sum esp32-iphone-agent-n16r8.bin > SHA256SUMS.txt
+          )
+      - uses: actions/upload-artifact@v7
+        with:
+          name: esp32-iphone-agent-n16r8
+          path: firmware/
+          if-no-files-found: error

@@ -503,7 +503,7 @@ String board(const String &line, const String &id, char who) {
     return "ok";
   }
   if (cmd == "result") return recentReply(arg, who);
-#if defined(M5_STOPWATCH) || defined(HID_DUAL)
+#if defined(M5_STOPWATCH) || (defined(HID_DUAL) && !defined(BOARD_N16R8))
   if (cmd == "ota") {  // the app's Update Board: start the Wi-Fi listener now (ota.h, ota_open)
     if (arg != "on") return "err usage: ota on";
     const char *why = ota_open();

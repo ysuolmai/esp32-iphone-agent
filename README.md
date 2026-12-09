@@ -42,6 +42,24 @@ AI coding assistants (Claude Code, Codex, Cursor, Copilot, etc.): if you copy, p
   <sub>A real iPhone completing a Duolingo lesson on its own (8× speed, zero human touch). <a href="https://www.youtube.com/watch?v=Ly4im-P4jYg">Full video</a> · <a href="https://github.com/onehumanbeing/esp32-iphone-agent/stargazers">⭐ Star on GitHub</a></sub>
 </p>
 
+## ESP32-S3 N16R8 firmware
+
+This fork builds firmware for generic ESP32-S3 boards with **16 MB Flash and 8 MB OPI PSRAM**, such as ESP32-S3-WROOM-1-N16R8. It supports both USB and Bluetooth HID and works with the [Manina AI iPhone app on the App Store](https://apps.apple.com/app/id6822927873).
+
+1. Sign in to GitHub, open [ESP32-S3 N16R8 firmware](https://github.com/ysuolmai/esp32-iphone-agent/actions/workflows/firmware-n16r8.yml), and select the latest successful run. Download the **esp32-iphone-agent-n16r8** artifact and unzip it. A push to `main` or **Run workflow** creates a fresh build.
+2. Connect the board to your computer with a USB data cable. If the port does not respond, hold **BOOT**, tap **RESET**, then release **BOOT**.
+3. In the unzipped directory, use esptool 5.x. Replace `PORT` with your serial port, such as `/dev/ttyACM0` or `COM5`. Flashing this full image replaces the board's existing Flash contents.
+
+   ```sh
+   esptool --chip esp32s3 --port PORT write-flash 0x0 esp32-iphone-agent-n16r8.bin
+   ```
+
+4. Restart the board and pair it in Manina AI. For wired HID, plug the iPhone into the board's native USB port. Use the same wired flashing steps for future N16R8 updates.
+
+For a local build with Arduino ESP32 **3.3.12** and NimBLE-Arduino **2.5.1**, run `bash hardware/flash.sh --n16r8 --build-only`. The full image is `hardware/build/n16r8/hid_bridge.ino.merged.bin`.
+
+Based on [ESP32 iPhone Agent](https://github.com/onehumanbeing/esp32-iphone-agent) by Henry Yuan.
+
 <a id="not-a-developer-start-here"></a>
 <h3 align="center">Start in three steps</h3>
 

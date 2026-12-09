@@ -14,15 +14,16 @@ with tempfile.TemporaryDirectory() as directory:
     cli = Path(directory) / "arduino-cli"
     cli.write_text('#!/bin/sh\nprintf "%s\\n" "$@"\n')
     cli.chmod(0o755)
-    for options in ([], ["--dual-hid"], ["--usb-only"], ["--abs"], ["--debug"], ["--ble-hid"], ["--note4"], ["--debug", "--note4"], ["--name", "Lab1", "--ble-hid"],
+    for options in ([], ["--n16r8"], ["--n16r8", "--debug"], ["--dual-hid"], ["--usb-only"], ["--abs"], ["--debug"], ["--ble-hid"], ["--note4"], ["--debug", "--note4"], ["--name", "Lab1", "--ble-hid"],
                     ["--ble-hid", "--note4"], ["--note4", "--ble-hid"], ["--stopwatch"], ["--ble-hid", "--stopwatch"],
                     ["--debug", "--stopwatch"]):
+        n16r8 = "--n16r8" in options
         note4 = "--note4" in options
         stopwatch = "--stopwatch" in options
         ble = note4 or stopwatch or "--ble-hid" in options
         usb_only = "--usb-only" in options or "--abs" in options
         dual = not ble and not usb_only  # the default: USB and BLE HID in one image
-        size = "16M" if note4 or stopwatch else "8M"
+        size = "16M" if n16r8 or note4 or stopwatch else "8M"
         result = subprocess.run(
             ["bash", str(flash), *options, "--build-only"],
             env={**os.environ, "PATH": directory + os.pathsep + os.environ["PATH"]},
@@ -35,6 +36,7 @@ with tempfile.TemporaryDirectory() as directory:
         assert arguments[2].startswith("esp32:esp32:esp32s3:USBMode=default,CDCOnBoot=cdc,")
         assert "-include " in result.stdout and "nimble_cfg.h" in result.stdout
         assert "-Wl,--wrap=tinyusb_init" in result.stdout  # the USB identity, usb_id.cpp
+        assert ("-DBOARD_N16R8=1" in result.stdout) == n16r8
         assert ("-DZECTRIX_NOTE4=1" in result.stdout) == ("--note4" in options)
         assert ("-DM5_STOPWATCH=1" in result.stdout) == stopwatch
         assert ("-DHID_TRANSPORT_BLE=1" in result.stdout) == (ble or dual)
@@ -46,7 +48,7 @@ with tempfile.TemporaryDirectory() as directory:
         assert "BOARD_NAME_RESET" not in result.stdout  # a build-only image keeps the name the board has
         assert ("-DABS_POINTER=1" in result.stdout) == ("--abs" in options)
         assert ("-DDEBUG_SERIAL=1" in result.stdout) == ("--debug" in options)
-        output = ("build/note4" if note4 else "build/stopwatch" if stopwatch else "build/ble-hid" if ble
+        output = ("build/n16r8" if n16r8 else "build/note4" if note4 else "build/stopwatch" if stopwatch else "build/ble-hid" if ble
                   else "build/usb-only" if usb_only else "build")
         assert arguments[arguments.index("--output-dir") + 1] == output
     for target in ("--ble-hid", "--note4", "--stopwatch"):
@@ -55,6 +57,9 @@ with tempfile.TemporaryDirectory() as directory:
                                      env={**os.environ, "PATH": directory + os.pathsep + os.environ["PATH"]})
             assert refused.returncode != 0 and b"--abs requires USB HID" in refused.stderr and not refused.stdout
     env = {**os.environ, "PATH": directory + os.pathsep + os.environ["PATH"]}
+    for other in ("--note4", "--stopwatch", "--usb-only", "--ble-hid", "--abs"):
+        refused = subprocess.run([str(flash), "--n16r8", other, "--build-only"], env=env, capture_output=True)
+        assert refused.returncode != 0 and b"--n16r8 is a separate" in refused.stderr and not refused.stdout
     # --dual-hid is the default now; it still refuses another target
     for other in ("--ble-hid", "--note4", "--stopwatch", "--abs", "--usb-only"):
         refused = subprocess.run(["bash", str(flash), "--dual-hid", other, "--build-only"], env=env, capture_output=True)

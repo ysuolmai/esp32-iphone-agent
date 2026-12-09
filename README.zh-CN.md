@@ -42,6 +42,24 @@ AI 编程助手（Claude Code、Codex、Cursor、Copilot 等）：如果复制�
   <sub>一台真 iPhone 自己做完一节多邻国课程（8 倍速，全程无人触碰）。<a href="https://www.youtube.com/watch?v=Ly4im-P4jYg">完整视频</a> · <a href="https://github.com/onehumanbeing/esp32-iphone-agent/stargazers">⭐ 点颗 Star 支持</a></sub>
 </p>
 
+## ESP32-S3 N16R8 固件
+
+此 fork 为 **16 MB Flash、8 MB OPI PSRAM** 的 ESP32-S3 开发板编译固件，例如 ESP32-S3-WROOM-1-N16R8。固件支持 USB 和蓝牙 HID，iPhone 可直接安装 [App Store 版 Manina AI](https://apps.apple.com/app/id6822927873)。
+
+1. 登录 GitHub，打开 [ESP32-S3 N16R8 固件构建](https://github.com/ysuolmai/esp32-iphone-agent/actions/workflows/firmware-n16r8.yml)，进入最新一次成功的运行。下载 **esp32-iphone-agent-n16r8** 并解压。推送到 `main` 会自动编译，也可以点 **Run workflow** 手动编译。
+2. 用 USB 数据线把板子连到电脑。如果串口无法连接，按住 **BOOT**，点按 **RESET**，再松开 **BOOT**。
+3. 在解压目录用 esptool 5.x 刷写。把 `PORT` 替换成实际串口，例如 `/dev/ttyACM0` 或 `COM5`。完整镜像会覆盖板上已有的 Flash 数据。
+
+   ```sh
+   esptool --chip esp32s3 --port PORT write-flash 0x0 esp32-iphone-agent-n16r8.bin
+   ```
+
+4. 重启板子，在 Manina AI 中配对。使用有线 HID 时，把 iPhone 接到板子的原生 USB 口。后续更新 N16R8 固件也走上述有线刷写流程。
+
+本地复编使用 Arduino ESP32 **3.3.12** 和 NimBLE-Arduino **2.5.1**。执行 `bash hardware/flash.sh --n16r8 --build-only`，完整镜像位于 `hardware/build/n16r8/hid_bridge.ino.merged.bin`。
+
+本项目基于 Henry Yuan 的 [ESP32 iPhone Agent](https://github.com/onehumanbeing/esp32-iphone-agent)。
+
 <a id="不是开发者从这里开始"></a>
 <h3 align="center">三步开始</h3>
 
