@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   firmware:
@@ -44,3 +44,17 @@ jobs:
           name: esp32-iphone-agent-n16r8
           path: firmware/
           if-no-files-found: error
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          GITHUB_SHA: ${{ github.sha }}
+          GITHUB_RUN_NUMBER: ${{ github.run_number }}
+          GITHUB_RUN_ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          version=$(sed -n 's/^#define FW_VERSION "\([^"]*\)"/\1/p' hardware/hid_bridge/version.h | head -n 1)
+          tag="n16r8-v${version}-run${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$tag" firmware/* \
+            --target "$GITHUB_SHA" \
+            --title "ESP32-S3 N16R8 firmware v${version} (build ${GITHUB_RUN_NUMBER})" \
+            --notes "ESP32-S3 N16R8 firmware built from commit ${GITHUB_SHA}. See README for flashing instructions."

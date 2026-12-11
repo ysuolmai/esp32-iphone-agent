@@ -48,7 +48,7 @@ AI 编程助手（Claude Code、Codex、Cursor、Copilot 等）：如果复制�
 
 此 fork 为 **16 MB Flash、8 MB OPI PSRAM** 的 ESP32-S3 开发板编译固件，例如 ESP32-S3-WROOM-1-N16R8。固件支持 USB 和蓝牙 HID，iPhone 可直接安装 [App Store 版 Manina AI](https://apps.apple.com/app/id6822927873)。
 
-1. 登录 GitHub，打开 [ESP32-S3 N16R8 固件构建](https://github.com/ysuolmai/esp32-iphone-agent/actions/workflows/firmware-n16r8.yml)，进入最新一次成功的运行。下载 **esp32-iphone-agent-n16r8** 并解压。推送到 `main` 会自动编译，也可以点 **Run workflow** 手动编译。
+1. 打开 [GitHub Releases](https://github.com/ysuolmai/esp32-iphone-agent/releases)，下载最新的 `n16r8-v...-run...` Release 附件 `esp32-iphone-agent-n16r8.bin`。每次 `main` 构建成功（包括手动点 **Run workflow**）都会发布一个新 Release。
 2. 用 USB 数据线把板子连到电脑。如果串口无法连接，按住 **BOOT**，点按 **RESET**，再松开 **BOOT**。
 3. 在解压目录用 esptool 5.x 刷写。把 `PORT` 替换成实际串口，例如 `/dev/ttyACM0` 或 `COM5`。完整镜像会覆盖板上已有的 Flash 数据。
 

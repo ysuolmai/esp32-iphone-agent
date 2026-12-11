@@ -48,7 +48,7 @@ AI coding assistants (Claude Code, Codex, Cursor, Copilot, etc.): if you copy, p
 
 This fork builds firmware for generic ESP32-S3 boards with **16 MB Flash and 8 MB OPI PSRAM**, such as ESP32-S3-WROOM-1-N16R8. It supports both USB and Bluetooth HID and works with the [Manina AI iPhone app on the App Store](https://apps.apple.com/app/id6822927873).
 
-1. Sign in to GitHub, open [ESP32-S3 N16R8 firmware](https://github.com/ysuolmai/esp32-iphone-agent/actions/workflows/firmware-n16r8.yml), and select the latest successful run. Download the **esp32-iphone-agent-n16r8** artifact and unzip it. A push to `main` or **Run workflow** creates a fresh build.
+1. Open [GitHub Releases](https://github.com/ysuolmai/esp32-iphone-agent/releases) and download the latest `n16r8-v...-run...` release asset named `esp32-iphone-agent-n16r8.bin`. Every successful build on `main`, including **Run workflow**, publishes a new release.
 2. Connect the board to your computer with a USB data cable. If the port does not respond, hold **BOOT**, tap **RESET**, then release **BOOT**.
 3. In the unzipped directory, use esptool 5.x. Replace `PORT` with your serial port, such as `/dev/ttyACM0` or `COM5`. Flashing this full image replaces the board's existing Flash contents.
 
